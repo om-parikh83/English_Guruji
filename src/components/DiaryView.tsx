@@ -1,28 +1,38 @@
 import React, { useState } from 'react';
 import { SavedSentence } from '../types';
-import { BookOpen, Volume2, Trash2, CheckCircle2, Sparkles, Search, Copy, Check } from 'lucide-react';
+import { BookOpen, Volume2, Trash2, CheckCircle2, Sparkles, Search, Copy, Check, TrendingUp } from 'lucide-react';
 import { speakText } from '../utils/audioUtils';
+import { LearningProgressChart } from './LearningProgressChart';
 
 interface DiaryViewProps {
   savedSentences: SavedSentence[];
   onRemoveSentence: (id: string) => void;
   onToggleMastered?: (id: string) => void;
+  streak?: number;
+  stars?: number;
+  onTriggerFireworks?: () => void;
   speechRate?: number;
   speechLang?: string;
   onStartRevisionQuiz?: () => void;
+  onGoToFlashcards?: () => void;
 }
 
 export const DiaryView: React.FC<DiaryViewProps> = ({
   savedSentences,
   onRemoveSentence,
   onToggleMastered,
+  streak = 1,
+  stars = 50,
+  onTriggerFireworks,
   speechRate = 0.9,
   speechLang = 'en-IN',
   onStartRevisionQuiz,
+  onGoToFlashcards,
 }) => {
   const [search, setSearch] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [showProgressSection, setShowProgressSection] = useState(true);
 
   const filtered = savedSentences.filter(
     (s) =>
@@ -62,27 +72,70 @@ export const DiaryView: React.FC<DiaryViewProps> = ({
           </p>
         </div>
 
-        {savedSentences.length > 0 && onStartRevisionQuiz && (
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={onStartRevisionQuiz}
-            className="px-4 py-2 bg-[#FF9933] hover:bg-[#e68524] active:scale-95 text-white font-bold text-xs rounded-full flex items-center gap-1.5 shadow-xs transition-all shrink-0"
+            onClick={() => setShowProgressSection(!showProgressSection)}
+            className={`px-3.5 py-2 font-bold text-xs rounded-full flex items-center gap-1.5 shadow-2xs transition-all shrink-0 ${
+              showProgressSection
+                ? 'bg-[#2D2D2D] text-white'
+                : 'bg-white hover:bg-[#F5F1E8] text-[#2D2D2D] border border-[#EEEAE0]'
+            }`}
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Diary Revision Quiz</span>
+            <TrendingUp className="w-3.5 h-3.5 text-[#FF9933]" />
+            <span>{showProgressSection ? 'Hide Progress Chart' : 'Show Progress Chart'}</span>
           </button>
-        )}
+
+          {onGoToFlashcards && (
+            <button
+              onClick={onGoToFlashcards}
+              className="px-4 py-2 bg-[#FF9933] hover:bg-[#e68524] active:scale-95 text-white font-bold text-xs rounded-full flex items-center gap-1.5 shadow-xs transition-all shrink-0"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Flashcards & Quiz</span>
+            </button>
+          )}
+
+          {savedSentences.length > 0 && onStartRevisionQuiz && (
+            <button
+              onClick={onStartRevisionQuiz}
+              className="px-4 py-2 bg-white hover:bg-[#F5F1E8] border border-[#EEEAE0] active:scale-95 text-[#2D2D2D] font-bold text-xs rounded-full flex items-center gap-1.5 shadow-2xs transition-all shrink-0"
+            >
+              <span>Quick Test</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex items-center gap-2 bg-white p-3 rounded-full border border-[#EEEAE0] shadow-2xs px-4">
-        <Search className="w-4 h-4 text-[#A69F90] shrink-0" />
-        <input
-          type="text"
-          placeholder="Saved sentences ya words search karo..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full text-xs bg-transparent focus:outline-none text-[#2D2D2D] placeholder:text-[#A69F90]"
+      {/* Recharts Learning Progress & Milestone Chart Section */}
+      {showProgressSection && (
+        <LearningProgressChart
+          savedSentences={savedSentences}
+          streak={streak}
+          stars={stars}
+          onTriggerFireworks={onTriggerFireworks}
         />
+      )}
+
+      {/* Saved Sentences Section Header & Search Bar */}
+      <div className="space-y-4 pt-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-[#2D2D2D] flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#FF9933]" />
+            <span>Saved Notebook Sentences ({filtered.length})</span>
+          </h3>
+        </div>
+
+        {/* Search Bar */}
+        <div className="flex items-center gap-2 bg-white p-3 rounded-full border border-[#EEEAE0] shadow-2xs px-4">
+          <Search className="w-4 h-4 text-[#A69F90] shrink-0" />
+          <input
+            type="text"
+            placeholder="Saved sentences ya words search karo..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full text-xs bg-transparent focus:outline-none text-[#2D2D2D] placeholder:text-[#A69F90]"
+          />
+        </div>
       </div>
 
       {/* Sentences List */}

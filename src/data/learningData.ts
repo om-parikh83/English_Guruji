@@ -1,103 +1,66 @@
 import { RoleplayScenario, CommonIndianMistake } from '../types';
 
-export const INITIAL_GURU_MESSAGE = `Namaste! 🙏 Main hu aapka Angrezi Guru. Chalo aaj se dar ke nahi, masti me English sikhte hai.
-
-Aapko English kis liye sikhni hai? Batao:
-1. Office / Job ke liye
-2. Daily life me bolne ke liye
-3. Fluency aur Confidence ke liye
-
-Number bhejo!`;
+export const INITIAL_GURU_MESSAGE = `Hi, main hu Miss Nova! 🙋‍♀️ Aap English kyu sikhna chahte ho? Job ke liye, ya daily life me confident banna hai? Batao to shuru kare!`;
 
 export const ROLEPLAY_SCENARIOS: RoleplayScenario[] = [
   {
-    id: 'job-interview',
-    title: 'Job Interview (HR Round)',
-    hinglishTitle: 'Naukri ke liye Interview',
-    icon: 'Briefcase',
-    track: 'job',
-    description: 'HR manager ke common sawalon ke answers befikar English me do.',
-    initialGuruPrompt: "Namaste! Main hu aapka Interviewer. Welcome to our company. Let's start!",
-    firstQuestion: "Tell me something about yourself and your background.",
-    suggestedStarters: [
-      "Hi, I am Rahul. I have 2 years of experience in sales.",
-      "Hello Sir, I graduated last year and I am looking for a developer job.",
-      "My name is Priya. I am very passionate about digital marketing."
-    ]
-  },
-  {
-    id: 'office-leave',
-    title: 'Asking Boss for Leave',
-    hinglishTitle: 'Boss se Chutti Maangna',
-    icon: 'Calendar',
-    track: 'job',
-    description: 'Polite tarike se emergency ya plan ki chutti maangne ka tarika sikho.',
-    initialGuruPrompt: "Hey! I am your Manager. You wanted to discuss something?",
-    firstQuestion: "Hey, do you need time off? What's the reason?",
-    suggestedStarters: [
-      "Sir, I need leave tomorrow because my mother is not well.",
-      "Can I please take leave on Friday for a family function?",
-      "I would like to request leave for two days next week."
-    ]
-  },
-  {
-    id: 'cafe-order',
-    title: 'Ordering at a Café / Starbucks',
-    hinglishTitle: 'Coffee & Food Order Karna',
-    icon: 'Coffee',
-    track: 'daily',
-    description: 'Bina jhijhak ke coffee, snacks aur customization order karo.',
-    initialGuruPrompt: "Welcome to Café Central! What can I get for you today?",
-    firstQuestion: "Hi there! What kind of coffee or beverage would you like to have?",
-    suggestedStarters: [
-      "I want one hot cappuccino with less sugar, please.",
-      "Can I get a cold coffee with almond milk?",
-      "What snacks do you recommend for breakfast?"
-    ]
-  },
-  {
-    id: 'shopping-bargain',
-    title: 'Shopping & Asking for Discounts',
-    hinglishTitle: 'Dukaan me Shopping aur Discount',
+    id: 'sabzi-mandi',
+    title: '1. Sabzi Mandi (Market)',
+    hinglishTitle: 'Sabzi wala aur Customer',
     icon: 'ShoppingBag',
     track: 'daily',
-    description: 'Price puchna, size maangna aur thoda discount maangne ke smart sentences.',
-    initialGuruPrompt: "Hello! Welcome to our store. How can I help you today?",
-    firstQuestion: "Are you looking for shirts, jeans or any special occasion outfit?",
+    description: 'Miss Nova sabzi wali banengi, aap customer ho. Simple English me baat karo.',
+    initialGuruPrompt: "Fresh vegetables here! What vegetables do you need today?",
+    firstQuestion: "Fresh vegetables here! What vegetables do you need today?",
     suggestedStarters: [
-      "How much does this jacket cost?",
-      "Do you have this blue shirt in Medium size?",
-      "Is there any discount or ongoing offer on this item?"
+      "Give me one kilo potatoes and two onions, please.",
+      "How much for one kilo of fresh tomatoes?",
+      "Are these green chilies spicy?"
     ]
   },
   {
-    id: 'making-friends',
-    title: 'Small Talk & Making Friends',
-    hinglishTitle: 'Naye Logon se Dosti aur Baat-cheet',
-    icon: 'Users',
-    track: 'fluency',
-    description: 'Kisi naye person se conversation shuru karna bina awkward feel hue.',
-    initialGuruPrompt: "Hey! Nice weather today, right? Have we met before?",
-    firstQuestion: "Hey! What do you like to do on weekends?",
+    id: 'job-interview',
+    title: '2. Job Interview (Infosys HR)',
+    hinglishTitle: 'Infosys HR Interview Round',
+    icon: 'Briefcase',
+    track: 'job',
+    description: 'Miss Nova is HR of Infosys. She asks questions, you answer with confidence.',
+    initialGuruPrompt: "Hello! Welcome to Infosys. Tell me about yourself.",
+    firstQuestion: "Tell me about yourself.",
     suggestedStarters: [
-      "Hi! I usually love watching cricket and hanging out with friends.",
-      "Hey! I like listening to music and exploring new food places.",
-      "I spend my free time reading and traveling."
+      "I am from Ahmedabad and I am an engineer.",
+      "Hello! My name is Rahul and I have 2 years of experience.",
+      "I graduated recently and I am passionate about software."
     ]
   },
   {
-    id: 'airport-travel',
-    title: 'Airport Check-in & Flights',
-    hinglishTitle: 'Airport aur Travel me English',
+    id: 'tea-stall',
+    title: '3. Tea Stall (Chai Tapri)',
+    hinglishTitle: 'Dost ke sath Chai aur Gup-shup',
+    icon: 'Coffee',
+    track: 'daily',
+    description: 'Miss Nova aapki dost banengi chai tapri par. Casual friendly conversation karo.',
+    initialGuruPrompt: "Hey friend! Let's have tea. How was your day?",
+    firstQuestion: "Hey friend! Let's have tea. How was your day?",
+    suggestedStarters: [
+      "My day was very busy with office work.",
+      "One ginger tea with less sugar, please!",
+      "It was good! What are your plans for evening?"
+    ]
+  },
+  {
+    id: 'airport-immigration',
+    title: '4. Airport (Immigration Officer)',
+    hinglishTitle: 'Immigration & Passport Counter',
     icon: 'Plane',
-    track: 'fluency',
-    description: 'Boarding pass, window seat aur security check me confidence ke sath bolo.',
-    initialGuruPrompt: "Good morning! Welcome to Indigo Airlines check-in desk.",
-    firstQuestion: "May I see your ticket and ID, please? Which seat do you prefer?",
+    track: 'abroad',
+    description: 'Miss Nova immigration officer banengi. Purpose of visit aur passport check hoga.',
+    initialGuruPrompt: "Good day. May I see your passport and ticket, please?",
+    firstQuestion: "What is the purpose of your visit here?",
     suggestedStarters: [
-      "Here is my ticket. Can I please get a window seat?",
-      "Good morning, I want to check in two bags.",
-      "Which gate is my flight boarding from?"
+      "I am visiting for a two-week holiday and tourism.",
+      "Here is my passport and student visa document.",
+      "I am here for a business conference for five days."
     ]
   }
 ];

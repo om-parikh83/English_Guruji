@@ -18,6 +18,7 @@ import {
   ChevronRight,
   HelpCircle,
   Award,
+  Headphones,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { FeedbackCard } from './components/FeedbackCard';
@@ -25,14 +26,18 @@ import { RoleplayView } from './components/RoleplayView';
 import { PhotoLearningView } from './components/PhotoLearningView';
 import { DesiMistakesView } from './components/DesiMistakesView';
 import { DiaryView } from './components/DiaryView';
+import { FlashcardsView } from './components/FlashcardsView';
 import { QuickChallengeModal } from './components/QuickChallengeModal';
+import { PronunciationCheckerModal } from './components/PronunciationCheckerModal';
 import { INITIAL_GURU_MESSAGE, ROLEPLAY_SCENARIOS } from './data/learningData';
 import { ChatMessage, GoalTrack, RoleplayScenario, SavedSentence } from './types';
 import { speakText, getSpeechRecognizer } from './utils/audioUtils';
+import { analyzeSentenceWithSmartRules } from './utils/gurujiRuleEngine';
+import { trigger7DayMilestoneFireworks, triggerQuickConfetti } from './utils/confettiUtils';
 
 export default function App() {
   // Navigation
-  const [activeTab, setActiveTab] = useState<'chat' | 'roleplay' | 'photo' | 'mistakes' | 'diary'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'roleplay' | 'photo' | 'mistakes' | 'diary' | 'flashcards'>('chat');
 
   // Gamification & Settings
   const [streak, setStreak] = useState<number>(() => {
@@ -74,8 +79,9 @@ export default function App() {
   const [isRecording, setIsRecording] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
 
-  // Quick Challenge Modal
+  // Modals
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
+  const [isPronunciationModalOpen, setIsPronunciationModalOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -137,51 +143,56 @@ export default function App() {
     setInputVal('');
     setSpeechError(null);
 
-    // 1. Check if user is selecting initial goal (1, 2, 3 or keywords)
+    // 1. Check if user is selecting initial goal
     if (!activeGoal && messages.length <= 2) {
       const lower = text.toLowerCase();
       let chosenGoal: GoalTrack | null = null;
       let replyText = '';
 
-      if (lower.includes('1') || lower.includes('job') || lower.includes('office') || lower.includes('interview')) {
+      if (lower.includes('job') || lower.includes('office') || lower.includes('naukri')) {
         chosenGoal = 'job';
-        const scenario = ROLEPLAY_SCENARIOS[0]; // Job interview
+        const scenario = ROLEPLAY_SCENARIOS[1]; // Infosys HR
         setActiveGoal('job');
         setActiveScenario(scenario);
-        replyText = `Arre shabash! Job ke liye English sikhna sabse best decision hai. 💼
+        replyText = `Arre perfect! Job ke liye English sikhna sabse best decision hai. 💼
 
-Chalo abhi se Interviewer aur Candidate ka Roleplay shuru karte hai.
-Main hu aapka HR Interviewer. 
+Chalo direct Infosys HR Interview ka roleplay shuru karte hai! Main hu Infosys ki HR:
+👉 "Tell me about yourself"
 
-Mera pehla sawal:
-👉 "Tell me something about yourself and your background."
+Ab aap English me 1 sentence bolo!`;
+      } else if (lower.includes('interview')) {
+        chosenGoal = 'interview';
+        const scenario = ROLEPLAY_SCENARIOS[1]; // Infosys HR
+        setActiveGoal('interview');
+        setActiveScenario(scenario);
+        replyText = `Superb! Interview me confidence hi key hai. 🌟
 
-(Niche button se ya bol kar answer do, Guru ji check karenge!)`;
-      } else if (lower.includes('2') || lower.includes('daily') || lower.includes('baat') || lower.includes('life')) {
+Main hu Infosys ki HR Interviewer:
+👉 "Tell me about yourself"
+
+Apne baare me 1 sentence bolo!`;
+      } else if (lower.includes('daily') || lower.includes('baat') || lower.includes('life') || lower.includes('confident')) {
         chosenGoal = 'daily';
-        const scenario = ROLEPLAY_SCENARIOS[2]; // Cafe order
+        const scenario = ROLEPLAY_SCENARIOS[0]; // Sabzi Mandi
         setActiveGoal('daily');
         setActiveScenario(scenario);
-        replyText = `Badiya! Daily life me English bolne se confidence 10x badhta hai. ☕
+        replyText = `Badiya! Daily life me bolte hi confidence double ho jayega. 🥦
 
-Chalo ek Café me coffee order karne ka Roleplay karte hai.
-Main hu Café ka Cashier:
+Chalo Sabzi Mandi ka roleplay karte hai! Main hu sabzi wali:
+👉 "Fresh vegetables here! What vegetables do you need today?"
 
-👉 "Hello! Welcome to our Café. What can I get for you today?"
-
-(Batao aapko kya peena/khana hai!)`;
-      } else if (lower.includes('3') || lower.includes('fluency') || lower.includes('confidence')) {
-        chosenGoal = 'fluency';
-        const scenario = ROLEPLAY_SCENARIOS[4]; // Making friends
-        setActiveGoal('fluency');
+Ab English me 1 sentence bolo!`;
+      } else if (lower.includes('uk') || lower.includes('usa') || lower.includes('abroad') || lower.includes('foreign') || lower.includes('travel')) {
+        chosenGoal = 'abroad';
+        const scenario = ROLEPLAY_SCENARIOS[3]; // Airport Immigration
+        setActiveGoal('abroad');
         setActiveScenario(scenario);
-        replyText = `Superb! Fluency aur confidence aayega roz bina dare bolne se. 🚀
+        replyText = `Wah! UK/USA jane ke liye English solid honi chahiye. ✈️
 
-Chalo ek naye dost se milne ka roleplay karte hai:
+Chalo Airport Immigration ka roleplay karte hai. Main hu Immigration Officer:
+👉 "What is the purpose of your visit here?"
 
-👉 "Hey! Nice to meet you. What do you like to do on weekends?"
-
-(Apne hobbies ke baare me 1-2 line bolo!)`;
+Ab visa ya visit ka 1 sentence English me bolo!`;
       }
 
       if (chosenGoal) {
@@ -260,32 +271,60 @@ Chalo ek naye dost se milne ka roleplay karte hai:
         id: 'msg-guru-' + Date.now(),
         sender: 'guru',
         text: feedback.roleplay_reply
-          ? `${feedback.roleplay_reply}\n\n(Niche feedback dekho)`
-          : `Shabash! Niche aapke sentence ka 3-Step analysis dekho:`,
+          ? `${feedback.roleplay_reply}\n\n👉 Ab agla sentence bolo!`
+          : feedback.is_correct
+          ? `Super! Ab yeh sentence English me bolo: "${feedback.next_practice_sentence_hindi}"`
+          : `Ghabrao mat, seekhte hain! Ab yeh try karo: "${feedback.next_practice_sentence_hindi}"`,
         feedback: feedback,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
       setMessages((prev) => [...prev, guruReplyMsg]);
     } catch (err: any) {
-      console.error(err);
-      // Friendly fallback if API call fails
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: 'msg-err-' + Date.now(),
-          sender: 'guru',
-          text: `Arey tension mat lo, connection me thoda issue aaya. Par aapka sentence practice jari rakho! Dobara bhejo ya dusra try karo.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      console.warn("Client fallback triggered for input:", text, err);
+      // Smart Guruji rule engine evaluates sentence instantly
+      const fallbackFeedback = analyzeSentenceWithSmartRules(
+        text,
+        activeGoal || 'daily',
+        activeScenario ? activeScenario.title : null
+      );
+
+      if (fallbackFeedback.next_practice_sentence_hindi) {
+        setTargetChallenge(fallbackFeedback.next_practice_sentence_hindi);
+      }
+
+      const fallbackReplyMsg: ChatMessage = {
+        id: 'msg-guru-' + Date.now(),
+        sender: 'guru',
+        text: fallbackFeedback.roleplay_reply
+          ? `${fallbackFeedback.roleplay_reply}\n\n👉 Ab agla sentence bolo!`
+          : `Shabash! Ab agla sentence English me bolo: "${fallbackFeedback.next_practice_sentence_hindi}"`,
+        feedback: fallbackFeedback,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      setMessages((prev) => [...prev, fallbackReplyMsg]);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleSelectGoalQuick = (goalNum: string) => {
-    handleSendMessage(goalNum);
+  const handleIncrementStreak = () => {
+    const nextStreak = streak + 1;
+    setStreak(nextStreak);
+    if (nextStreak % 7 === 0) {
+      trigger7DayMilestoneFireworks();
+    } else {
+      triggerQuickConfetti();
+    }
+  };
+
+  const handleTriggerMilestoneFireworks = () => {
+    trigger7DayMilestoneFireworks();
+  };
+
+  const handleSelectGoalQuick = (goalKey: string) => {
+    handleSendMessage(goalKey);
   };
 
   const handleStartRoleplay = (scenario: RoleplayScenario) => {
@@ -296,13 +335,12 @@ Chalo ek naye dost se milne ka roleplay karte hai:
     const startMsg: ChatMessage = {
       id: 'msg-roleplay-' + Date.now(),
       sender: 'guru',
-      text: `${scenario.initialGuruPrompt} 🎭
+      text: `Chalo roleplay karte hain! 🎭
+Role: **${scenario.title}** (${scenario.hinglishTitle})
 
-Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
+Miss Nova: "${scenario.firstQuestion}"
 
-👉 Sawal: "${scenario.firstQuestion}"
-
-(Niche diye options me se chuno ya bol kar reply do!)`,
+👉 Ab aap simple English me 1 sentence bolo!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -361,7 +399,7 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
             {/* Current Learning Goal */}
             <div>
               <h3 className="text-[10px] uppercase font-bold text-[#A69F90] tracking-[0.2em] mb-3">
-                Current Learning Goal
+                Student Profile & Goal
               </h3>
               <div className="p-4 bg-white border border-[#E8E4D8] rounded-xl shadow-2xs">
                 <p className="font-bold text-sm text-[#2D2D2D]">
@@ -369,79 +407,135 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                     ? activeScenario.title
                     : activeGoal === 'job'
                     ? 'Job & Office English'
+                    : activeGoal === 'interview'
+                    ? 'Job Interview Practice'
+                    : activeGoal === 'abroad'
+                    ? 'UK / USA Jaanewala'
                     : activeGoal === 'daily'
-                    ? 'Daily Baat-cheet'
-                    : activeGoal === 'fluency'
-                    ? 'Fluency & Confidence'
-                    : 'Spoken English Basics'}
+                    ? 'Daily Life Confident'
+                    : 'Goal Select Karo'}
                 </p>
                 <p className="text-xs text-[#7C7464] mt-1 italic">
                   {activeScenario
                     ? activeScenario.hinglishTitle
-                    : 'Learning common phrases for everyday life'}
+                    : 'Targeted Hinglish Spoken Practice'}
                 </p>
                 <div className="mt-3.5 h-1.5 w-full bg-[#E8E4D8] rounded-full overflow-hidden">
-                  <div className="w-[45%] h-full bg-[#FF9933] rounded-full" />
+                  <div className="w-[60%] h-full bg-[#FF9933] rounded-full" />
                 </div>
               </div>
             </div>
 
-            {/* Guru's Tips Section */}
+            {/* Miss Nova's Rules Section */}
             <div>
               <h3 className="text-[10px] uppercase font-bold text-[#A69F90] tracking-[0.2em] mb-3">
-                Guru's Tips
+                Miss Nova's Rules 🙋‍♀️
               </h3>
               <div className="space-y-3.5">
-                <div className="flex gap-3">
-                  <div className="text-base">💡</div>
+                <div className="flex gap-2.5 items-start">
+                  <div className="text-sm">🗣️</div>
                   <p className="text-xs text-[#555] leading-relaxed">
-                    Confidence hi sabse badi key hai! Galti karo, tension mat lo.
+                    <strong>Har explanation ke baad</strong> ek sentence zaroor bolo!
                   </p>
                 </div>
-                <div className="flex gap-3">
-                  <div className="text-base">🗣️</div>
+                <div className="flex gap-2.5 items-start">
+                  <div className="text-sm">❌➡️✅</div>
                   <p className="text-xs text-[#555] leading-relaxed">
-                    Chhote sentences se shuruwat karo, automatic English aayegi.
+                    Galti par Miss Nova <strong>❌ Tumne bola, ✅ Sahi hai, 💡 Trick</strong> batayengi.
                   </p>
                 </div>
-                <div className="flex gap-3">
-                  <div className="text-base">🎯</div>
+                <div className="flex gap-2.5 items-start">
+                  <div className="text-sm">🎭</div>
                   <p className="text-xs text-[#555] leading-relaxed">
-                    Har sentence ke baad 3-Step rule ko dhyan se padho.
+                    Sabzi Mandi, Infosys HR, Tea Stall & Airport roleplay live karo.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Rapid Quiz Launch in Sidebar */}
+            {/* Pronunciation Tool Launch */}
             <div className="p-4 bg-white border border-[#E8E4D8] rounded-2xl shadow-2xs space-y-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#FF9933] block">
-                Quick Test
+                Voice Lab
               </span>
-              <p className="text-xs font-bold text-[#2D2D2D]">Rapid Fire Quiz</p>
-              <p className="text-[11px] text-[#7C7464]">Desi mistakes pehchano aur XP kamao!</p>
+              <p className="text-xs font-bold text-[#2D2D2D]">Pronunciation Checker</p>
+              <p className="text-[11px] text-[#7C7464]">Check pronunciation score (0-100) & Hinglish guide.</p>
               <button
-                onClick={() => setIsChallengeModalOpen(true)}
+                onClick={() => setIsPronunciationModalOpen(true)}
                 className="w-full py-2 bg-[#F5F1E8] hover:bg-[#FF9933] hover:text-white text-[#FF9933] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors border border-[#E8E4D8]"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Start Quiz (+25 XP)</span>
+                <Headphones className="w-3.5 h-3.5" />
+                <span>Check Pronunciation</span>
               </button>
             </div>
 
-            {/* Today's Streak Card at bottom of sidebar */}
-            <div className="mt-auto p-4 bg-[#FF9933] rounded-2xl text-white shadow-xs">
-              <p className="text-xs font-semibold opacity-90">Today's Streak</p>
-              <p className="text-2xl font-black mt-1 flex items-center gap-1.5">
-                <span>🔥 {streak} Days</span>
-              </p>
+            {/* Today's Streak & 7-Day Milestone Card at bottom of sidebar */}
+            <div className="mt-auto p-4 bg-gradient-to-br from-[#FF9933] to-[#E68524] rounded-2xl text-white shadow-md space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-semibold opacity-90 uppercase tracking-wider">Spoken Streak</p>
+                  <p className="text-2xl font-black flex items-center gap-1.5 mt-0.5">
+                    <span>🔥 {streak} Days</span>
+                  </p>
+                </div>
+                <button
+                  onClick={handleIncrementStreak}
+                  title="Daily practice completed (+1 Day)"
+                  className="px-2.5 py-1 bg-white/20 hover:bg-white/30 active:scale-95 text-white rounded-lg text-xs font-bold transition-all border border-white/30 backdrop-blur-xs"
+                >
+                  +1 Day
+                </button>
+              </div>
+
+              {/* 7-Day Milestone Progress Dots */}
+              <div className="space-y-1.5 pt-1 border-t border-white/20">
+                <div className="flex items-center justify-between text-[11px] font-medium opacity-95">
+                  <span>7-Day Milestone:</span>
+                  <span className="font-bold">
+                    {streak % 7 === 0 ? '🏆 Milestone Reached!' : `Day ${(streak % 7) || 7} of 7`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1">
+                  {[1, 2, 3, 4, 5, 6, 7].map((dayNum) => {
+                    const currentCycleDay = streak % 7 === 0 ? 7 : streak % 7;
+                    const isCompleted = dayNum <= currentCycleDay;
+                    const isCurrent = dayNum === currentCycleDay;
+
+                    return (
+                      <div
+                        key={dayNum}
+                        className={`h-2 rounded-full transition-all ${
+                          isCompleted
+                            ? 'bg-white shadow-xs'
+                            : 'bg-white/30'
+                        } ${isCurrent ? 'ring-1 ring-white' : ''}`}
+                        title={`Day ${dayNum}`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Milestone Fireworks Celebration Button */}
+              <button
+                onClick={handleTriggerMilestoneFireworks}
+                className={`w-full py-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-sm ${
+                  streak % 7 === 0
+                    ? 'bg-yellow-300 hover:bg-yellow-200 text-amber-950 animate-bounce'
+                    : 'bg-white/20 hover:bg-white/30 text-white'
+                }`}
+              >
+                <span>🎆 Launch Fireworks</span>
+                <Sparkles className="w-3.5 h-3.5" />
+              </button>
             </div>
           </aside>
         )}
 
         {/* Main Content View (Chat, Roleplay, Photo, Mistakes, Diary) */}
         <main className="flex-1 flex flex-col bg-[#FDFCF9] overflow-hidden">
-          {/* TAB 1: GURU CHAT */}
+          {/* TAB 1: MISS NOVA CHAT */}
           {activeTab === 'chat' && (
             <div className="flex-1 flex flex-col h-[calc(100vh-70px)] sm:h-[calc(100vh-80px)] overflow-hidden">
               {/* Sub-header Bar with Quick Actions */}
@@ -452,12 +546,20 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                     {activeScenario
                       ? `Roleplay: ${activeScenario.title}`
                       : activeGoal
-                      ? `Track: ${activeGoal === 'job' ? 'Job & Office' : activeGoal === 'daily' ? 'Daily Life' : 'Fluency'}`
-                      : 'Angrezi Guru Live Coaching'}
+                      ? `Goal: ${activeGoal.toUpperCase()}`
+                      : 'Miss Nova Spoken English Classroom'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsPronunciationModalOpen(true)}
+                    className="px-2.5 py-1 bg-[#F5F1E8] hover:bg-[#EEEAE0] text-[#7C7464] rounded-full font-bold text-[11px] flex items-center gap-1 border border-[#E8E4D8]"
+                  >
+                    <Headphones className="w-3 h-3 text-[#FF9933]" />
+                    <span>Pronunciation Check</span>
+                  </button>
+
                   <button
                     onClick={() => setIsChallengeModalOpen(true)}
                     className="lg:hidden px-2.5 py-1 bg-[#FF9933] text-white rounded-full font-bold text-[11px] flex items-center gap-1 shadow-2xs"
@@ -496,56 +598,58 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                         </div>
                       </div>
                     ) : (
-                      /* Guru Message (Left Aligned with Sleek White Card & AG Icon) */
+                      /* Guru / Miss Nova Message (Left Aligned with Sleek White Card & MN Icon) */
                       <div className="flex gap-3 sm:gap-4 items-start max-w-2xl">
-                        <div className="w-9 h-9 sm:w-10 sm:h-10 bg-[#FF9933] rounded-full flex items-center justify-center text-white text-base sm:text-lg shrink-0 select-none shadow-xs">
-                          🙏
+                        <div className="w-9 h-9 sm:w-10 sm:h-10 bg-[#FF9933] rounded-full flex items-center justify-center text-white text-sm sm:text-base font-black shrink-0 select-none shadow-xs">
+                          MN
                         </div>
                         <div className="space-y-3 flex-1">
                           {/* Main Guru Text Bubble */}
                           <div className="bg-white p-4 sm:p-5 rounded-2xl rounded-tl-none shadow-sm border border-[#E8E4D8] text-sm sm:text-[15px] leading-relaxed text-[#2D2D2D]">
                             <p className="whitespace-pre-wrap">{msg.text}</p>
 
-                            {/* Option Buttons on First Greeting */}
+                            {/* Option Buttons on First Greeting - 4 Specific Goal Tracks */}
                             {msg.id === 'init-msg-1' && !activeGoal && (
-                              <div className="mt-4 space-y-2">
+                              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div
-                                  onClick={() => handleSelectGoalQuick('1')}
-                                  className="p-3 border border-[#EEEAE0] rounded-xl text-sm flex items-center gap-3 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-medium"
+                                  onClick={() => handleSelectGoalQuick('Job ke liye')}
+                                  className="p-3 border border-[#EEEAE0] rounded-xl text-xs sm:text-sm flex items-center gap-2.5 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-semibold"
                                 >
-                                  <span className="bg-white w-6 h-6 rounded flex items-center justify-center border border-[#E8E4D8] shadow-2xs font-bold text-[#FF9933] text-xs">
-                                    1
-                                  </span>
-                                  <span>Office / Job ke liye</span>
+                                  <span className="text-base">💼</span>
+                                  <span>Job ke liye</span>
                                 </div>
 
                                 <div
-                                  onClick={() => handleSelectGoalQuick('2')}
-                                  className="p-3 border border-[#EEEAE0] rounded-xl text-sm flex items-center gap-3 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-medium"
+                                  onClick={() => handleSelectGoalQuick('Interview')}
+                                  className="p-3 border border-[#EEEAE0] rounded-xl text-xs sm:text-sm flex items-center gap-2.5 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-semibold"
                                 >
-                                  <span className="bg-white w-6 h-6 rounded flex items-center justify-center border border-[#E8E4D8] shadow-2xs font-bold text-[#FF9933] text-xs">
-                                    2
-                                  </span>
-                                  <span>Daily life me bolne ke liye</span>
+                                  <span className="text-base">🎯</span>
+                                  <span>Interview</span>
                                 </div>
 
                                 <div
-                                  onClick={() => handleSelectGoalQuick('3')}
-                                  className="p-3 border border-[#EEEAE0] rounded-xl text-sm flex items-center gap-3 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-medium"
+                                  onClick={() => handleSelectGoalQuick('Daily Life')}
+                                  className="p-3 border border-[#EEEAE0] rounded-xl text-xs sm:text-sm flex items-center gap-2.5 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-semibold"
                                 >
-                                  <span className="bg-white w-6 h-6 rounded flex items-center justify-center border border-[#E8E4D8] shadow-2xs font-bold text-[#FF9933] text-xs">
-                                    3
-                                  </span>
-                                  <span>Fluency aur Confidence ke liye</span>
+                                  <span className="text-base">☕</span>
+                                  <span>Daily Life me confident</span>
+                                </div>
+
+                                <div
+                                  onClick={() => handleSelectGoalQuick('UK/USA Jaanewala')}
+                                  className="p-3 border border-[#EEEAE0] rounded-xl text-xs sm:text-sm flex items-center gap-2.5 hover:border-[#FF9933] hover:bg-[#FAF8F2] cursor-pointer bg-[#FDFCF9] transition-all font-semibold"
+                                >
+                                  <span className="text-base">✈️</span>
+                                  <span>UK / USA Jaanewala</span>
                                 </div>
                               </div>
                             )}
 
                             {/* Roleplay Starters Suggestions */}
-                            {msg.text.includes('Roleplay Scenario') && activeScenario && (
+                            {msg.text.includes('Role:') && activeScenario && (
                               <div className="mt-3.5 pt-3.5 border-t border-[#EEEAE0] space-y-2">
                                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#7C7464] block">
-                                  Sample Starters (Try karo):
+                                  Try bolo (Sample Starters):
                                 </span>
                                 <div className="space-y-1.5">
                                   {activeScenario.suggestedStarters.map((starter, sIdx) => (
@@ -572,14 +676,14 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                               onAttemptChallenge={(challenge) => {
                                 setInputVal('');
                                 setTargetChallenge(challenge);
-                                handleSendMessage(`I will translate: "${challenge}"`);
+                                handleSendMessage(challenge);
                               }}
                               onSaveSentence={handleSaveSentence}
                             />
                           )}
 
                           <span className="text-[10px] font-bold text-[#A69F90] px-1 block">
-                            Angrezi Guru • {msg.timestamp}
+                            Miss Nova • {msg.timestamp}
                           </span>
                         </div>
                       </div>
@@ -591,11 +695,11 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                 {isSubmitting && (
                   <div className="flex items-start gap-3 pl-1">
                     <div className="w-10 h-10 rounded-full bg-[#FF9933] text-white flex items-center justify-center font-bold text-sm animate-bounce select-none">
-                      AG
+                      MN
                     </div>
                     <div className="p-4 bg-white border border-[#E8E4D8] rounded-2xl rounded-tl-none shadow-2xs flex items-center gap-2 text-xs text-[#7C7464] font-medium">
                       <span className="w-2 h-2 rounded-full bg-[#FF9933] animate-ping" />
-                      <span>Guru ji aapka sentence analyze kar rahe hain...</span>
+                      <span>Miss Nova check kar rahi hain...</span>
                     </div>
                   </div>
                 )}
@@ -609,11 +713,11 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                   Try bolo:
                 </span>
                 {[
-                  'I am go to market',
-                  'Myself Rahul from sales',
-                  'I need leave tomorrow',
+                  'I am go',
+                  'I am from Ahmedabad and I am engineer',
+                  'Give me one kilo potatoes',
+                  'I will revert back to you',
                   'What is your good name?',
-                  'I agree with you',
                 ].map((hint, hIdx) => (
                   <button
                     key={hIdx}
@@ -661,8 +765,8 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                       type="text"
                       placeholder={
                         isRecording
-                          ? 'Guru ji sun rahe hain, bolo...'
-                          : 'Type your English or Hinglish sentence here...'
+                          ? 'Miss Nova sun rahi hain, bolo...'
+                          : 'Type or speak in English / Hinglish...'
                       }
                       value={inputVal}
                       onChange={(e) => setInputVal(e.target.value)}
@@ -701,7 +805,7 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
               <PhotoLearningView
                 onPracticeChallenge={(challenge) => {
                   setActiveTab('chat');
-                  handleSendMessage(`I will translate: "${challenge}"`);
+                  handleSendMessage(challenge);
                 }}
                 speechRate={speechRate}
                 speechLang={speechLang}
@@ -730,9 +834,27 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
                 savedSentences={savedSentences}
                 onRemoveSentence={handleRemoveSaved}
                 onToggleMastered={handleToggleMastered}
+                streak={streak}
+                stars={stars}
+                onTriggerFireworks={handleTriggerMilestoneFireworks}
                 speechRate={speechRate}
                 speechLang={speechLang}
                 onStartRevisionQuiz={() => setIsChallengeModalOpen(true)}
+                onGoToFlashcards={() => setActiveTab('flashcards')}
+              />
+            </div>
+          )}
+
+          {/* TAB 6: FLASHCARDS & QUIZ PRACTICE */}
+          {activeTab === 'flashcards' && (
+            <div className="p-4 sm:p-6 lg:p-8 overflow-y-auto max-h-[calc(100vh-80px)]">
+              <FlashcardsView
+                savedSentences={savedSentences}
+                onToggleMastered={handleToggleMastered}
+                onAddXP={(xp) => setStars((s) => s + xp)}
+                speechRate={speechRate}
+                speechLang={speechLang}
+                onGoToDiary={() => setActiveTab('diary')}
               />
             </div>
           )}
@@ -747,6 +869,17 @@ Roleplay Scenario: **${scenario.title}** (${scenario.hinglishTitle})
         speechRate={speechRate}
         speechLang={speechLang}
       />
+
+      {/* Pronunciation Checker Modal */}
+      <PronunciationCheckerModal
+        isOpen={isPronunciationModalOpen}
+        onClose={() => setIsPronunciationModalOpen(false)}
+        onApplyBetterSentence={(sentence) => {
+          setActiveTab('chat');
+          handleSendMessage(sentence);
+        }}
+      />
     </div>
   );
 }
+

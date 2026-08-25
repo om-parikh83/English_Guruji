@@ -1,4 +1,20 @@
-export type GoalTrack = 'job' | 'daily' | 'fluency';
+export type GoalTrack = 'job' | 'daily' | 'fluency' | 'interview' | 'abroad';
+
+export type NovaMode =
+  | 'level_test'
+  | 'roleplay'
+  | 'grammar_check'
+  | 'vocab'
+  | 'listening'
+  | 'normal_chat';
+
+export interface PronunciationReport {
+  score: number;
+  fluency: 'Fast' | 'Good' | 'Slow';
+  mistake_word: string;
+  how_to_say: string;
+  better_sentence: string;
+}
 
 export interface FeedbackData {
   user_sentence: string;
@@ -12,6 +28,22 @@ export interface FeedbackData {
   encouragement: string;
   pronunciation_tip?: string;
   better_alternative?: string;
+  score?: number;
+  mistake_tag?: string;
+  mode?: NovaMode;
+}
+
+export interface VocabCard {
+  word: string;
+  matlab: string;
+  sentence: string;
+  trick: string;
+}
+
+export interface ListeningItem {
+  englishSentence: string;
+  hindiMeaning: string;
+  audioHint?: string;
 }
 
 export interface ChatMessage {

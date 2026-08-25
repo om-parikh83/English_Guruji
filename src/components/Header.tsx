@@ -1,9 +1,9 @@
 import React from 'react';
-import { Flame, Star, Volume2, Globe, Sparkles, BookOpen, MessageSquare, Briefcase, Camera, AlertTriangle } from 'lucide-react';
+import { Flame, Star, Volume2, Globe, Sparkles, BookOpen, MessageSquare, Briefcase, Camera, AlertTriangle, Layers } from 'lucide-react';
 
 interface HeaderProps {
-  activeTab: 'chat' | 'roleplay' | 'photo' | 'mistakes' | 'diary';
-  setActiveTab: (tab: 'chat' | 'roleplay' | 'photo' | 'mistakes' | 'diary') => void;
+  activeTab: 'chat' | 'roleplay' | 'photo' | 'mistakes' | 'diary' | 'flashcards';
+  setActiveTab: (tab: 'chat' | 'roleplay' | 'photo' | 'mistakes' | 'diary' | 'flashcards') => void;
   streak: number;
   stars: number;
   speechRate: number;
@@ -31,20 +31,20 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="h-16 flex items-center justify-between gap-4">
           {/* Logo & Identity */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#FF9933] rounded-xl flex items-center justify-center text-white text-xl font-black shadow-xs tracking-tight select-none">
-              AG
+            <div className="w-10 h-10 bg-[#FF9933] rounded-xl flex items-center justify-center text-white text-lg font-black shadow-xs tracking-tight select-none">
+              MN
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-lg sm:text-xl font-bold tracking-tight text-[#2D2D2D]">
-                  Angrezi <span className="text-[#FF9933]">Guru</span>
+                  Miss <span className="text-[#FF9933]">Nova</span>
                 </span>
                 <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FAF8F2] border border-[#E8E4D8] text-[#7C7464]">
-                  Hinglish Coach
+                  Spoken English Didi 🙋‍♀️
                 </span>
               </div>
               <p className="text-[11px] text-[#7C7464] font-medium hidden md:block">
-                Befikar English Sikho • Real Conversations & 3-Step Rules
+                70% Hindi + 30% English • Friendly Spoken Practice
               </p>
             </div>
           </div>
@@ -151,6 +151,18 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span>Meri Diary ({savedCount})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('flashcards')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-all shrink-0 ${
+              activeTab === 'flashcards'
+                ? 'bg-[#FF9933] text-white shadow-xs font-bold'
+                : 'text-[#7C7464] hover:text-[#2D2D2D] hover:bg-[#F5F1E8]'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Flashcards & Quiz</span>
           </button>
         </nav>
       </div>

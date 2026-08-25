@@ -54,17 +54,25 @@ export const FeedbackCard: React.FC<FeedbackCardProps> = ({
 
   return (
     <div className="space-y-3 my-2 max-w-2xl">
-      {/* Mistake Alert Box (if incorrect) */}
+      {/* Mistake Alert Box (if incorrect) formatted to Miss Nova's exact rules */}
       {!feedback.is_correct && feedback.user_sentence && (
-        <div className="bg-[#FFF0F0] p-4 rounded-2xl rounded-tl-none border border-[#FEE2E2] shadow-2xs">
-          <p className="text-sm font-bold text-[#DC2626] flex items-center gap-2">
-            <span>❌</span> Tumne bola: <span className="font-medium italic text-[#555] ml-1">"{feedback.user_sentence}"</span>
-          </p>
-          {feedback.mistake_breakdown && (
-            <p className="text-xs text-[#7C7464] mt-1.5 pl-6 font-medium">
-              💡 {feedback.mistake_breakdown}
-            </p>
-          )}
+        <div className="bg-[#FFF0F0] p-4 sm:p-5 rounded-2xl border border-[#FEE2E2] shadow-2xs space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#DC2626]">
+            <span>❌</span>
+            <span>Tumne bola:</span>
+            <span className="font-semibold italic text-[#333]">"{feedback.user_sentence}"</span>
+          </div>
+
+          <div className="flex items-center gap-2 text-sm font-bold text-[#166534]">
+            <span>✅</span>
+            <span>Sahi hai:</span>
+            <span className="font-bold text-[#166534]">"{feedback.corrected_sentence}"</span>
+          </div>
+
+          <div className="text-xs text-[#7C7464] font-medium flex items-start gap-1.5 pt-1 border-t border-[#FEE2E2]">
+            <span className="font-bold text-[#FF9933]">💡 Trick:</span>
+            <span>{feedback.grammar_rule_hinglish || feedback.mistake_breakdown}</span>
+          </div>
         </div>
       )}
 
@@ -73,7 +81,7 @@ export const FeedbackCard: React.FC<FeedbackCardProps> = ({
         {/* Card Header with Audio & Action Buttons */}
         <div className="flex items-center justify-between pb-2 border-b border-[#EEEAE0]">
           <span className="text-[11px] font-bold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-[#FAF8F2] border border-[#E8E4D8] text-[#7C7464]">
-            {feedback.is_correct ? '🎉 Shabash! Perfect Sentence' : '💡 Guru ji ka 3-Step Solution'}
+            {feedback.is_correct ? '🎉 Shabash! Perfect Sentence' : '💡 Miss Nova ka 3-Step Solution'}
           </span>
 
           <div className="flex items-center gap-1.5">
