@@ -1,0 +1,10 @@
+{
+  "name": "Angrezi Guru - Spoken English Teacher",
+  "description": "A friendly, patient English teacher for Hindi speakers explaining practical spoken English in simple Hinglish with 3-step grammar rules, roleplay scenarios, and audio pronunciation.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
