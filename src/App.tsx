@@ -82,6 +82,7 @@ export default function App() {
   // Modals
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
   const [isPronunciationModalOpen, setIsPronunciationModalOpen] = useState(false);
+  const [selectedPronunciationPhrase, setSelectedPronunciationPhrase] = useState<string>('');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -873,6 +874,7 @@ Miss Nova: "${scenario.firstQuestion}"
       {/* Pronunciation Checker Modal */}
       <PronunciationCheckerModal
         isOpen={isPronunciationModalOpen}
+        initialTargetSentence={selectedPronunciationPhrase}
         onClose={() => setIsPronunciationModalOpen(false)}
         onApplyBetterSentence={(sentence) => {
           setActiveTab('chat');

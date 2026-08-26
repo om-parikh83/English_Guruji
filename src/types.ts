@@ -62,10 +62,12 @@ export interface RoleplayScenario {
   hinglishTitle: string;
   icon: string;
   track: GoalTrack;
-  description: string;
-  initialGuruPrompt: string;
+  description?: string;
+  initialGuruPrompt?: string;
   firstQuestion: string;
-  suggestedStarters: string[];
+  suggestedStarters?: string[];
+  level?: 'Beginner' | 'Intermediate' | 'Advanced';
+  promptContext?: string;
 }
 
 export interface PhotoLessonData {
@@ -92,6 +94,9 @@ export interface SavedSentence {
   rule: string;
   savedAt: string;
   isMastered?: boolean;
+  desiMistake?: string;
+  context?: string;
+  masteryScore?: number;
 }
 
 export interface CommonIndianMistake {

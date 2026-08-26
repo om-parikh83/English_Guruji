@@ -14,15 +14,28 @@ app.use(express.json({ limit: "25mb" }));
 
 // Helper to get Gemini client safely
 function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || process.env.API_KEY;
-  if (!apiKey) {
-    console.warn("GEMINI_API_KEY is not set. Intelligent Guruji rule engine will be used.");
+  const apiKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.VITE_GEMINI_API_KEY ||
+    process.env.API_KEY ||
+    ""
+  ).trim();
+
+  if (!apiKey || apiKey === "undefined" || apiKey === "null" || apiKey.length < 5) {
     return null;
   }
-  return new GoogleGenAI({ apiKey });
+
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
 }
 
-// Resilient Gemini generator with fallback model chain & retry on 503 / high demand
+// Resilient Gemini generator with fallback model chain & retry on transient errors
 async function generateWithFallback(
   ai: GoogleGenAI,
   requestPayload: {
@@ -51,7 +64,23 @@ async function generateWithFallback(
     } catch (err: any) {
       lastError = err;
       const status = err?.status || err?.code || "";
-      const msg = err?.message || JSON.stringify(err || "");
+      const msg = String(err?.message || JSON.stringify(err || ""));
+
+      const isAuthError =
+        status === "UNAUTHENTICATED" ||
+        status === 401 ||
+        status === 403 ||
+        msg.includes("401") ||
+        msg.includes("UNAUTHENTICATED") ||
+        msg.includes("API key not valid") ||
+        msg.includes("ACCESS_TOKEN_TYPE_UNSUPPORTED") ||
+        msg.includes("authentication credentials");
+
+      if (isAuthError) {
+        console.warn("Gemini API authentication issue (invalid or unconfigured API key). Falling back to smart rule engine.");
+        throw err;
+      }
+
       const isTransient =
         status === "UNAVAILABLE" ||
         status === 503 ||
@@ -63,13 +92,14 @@ async function generateWithFallback(
         msg.includes("quota") ||
         msg.includes("rate");
 
-      console.warn(`Model ${model} request attempt ${i + 1} issue:`, msg.slice(0, 120));
-
       if (isTransient && i < modelCandidates.length - 1) {
+        console.warn(`Model ${model} busy/unavailable. Trying next model candidate...`);
         // Wait 350ms before trying the next candidate model
         await new Promise((resolve) => setTimeout(resolve, 350));
         continue;
       }
+
+      break;
     }
   }
 

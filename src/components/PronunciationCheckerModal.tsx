@@ -7,6 +7,7 @@ interface PronunciationCheckerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onApplyBetterSentence?: (sentence: string) => void;
+  initialTargetSentence?: string;
 }
 
 const COMMON_WORDS_TO_TEST = [
@@ -22,9 +23,20 @@ export const PronunciationCheckerModal: React.FC<PronunciationCheckerModalProps>
   isOpen,
   onClose,
   onApplyBetterSentence,
+  initialTargetSentence,
 }) => {
   const [transcript, setTranscript] = useState('');
-  const [targetSentence, setTargetSentence] = useState('This chair is very comfortable.');
+  const [targetSentence, setTargetSentence] = useState(
+    initialTargetSentence || 'This chair is very comfortable.'
+  );
+
+  React.useEffect(() => {
+    if (initialTargetSentence) {
+      setTargetSentence(initialTargetSentence);
+      setTranscript('');
+      setReport(null);
+    }
+  }, [initialTargetSentence, isOpen]);
   const [isRecording, setIsRecording] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [report, setReport] = useState<PronunciationReport | null>(null);
